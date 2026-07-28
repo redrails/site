@@ -1,0 +1,14 @@
+---
+import Base from "../layouts/Base.astro";
+import config from "../../site.config.json";
+import { getEntry, render } from "astro:content";
+
+const home = await getEntry("pages", "home");
+const { Content } = await render(home);
+---
+
+<Base title={config.title}>
+  <div class="prose home">
+    <Content />
+  </div>
+</Base>

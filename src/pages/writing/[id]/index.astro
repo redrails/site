@@ -1,0 +1,108 @@
+---
+import Base from "../../../layouts/Base.astro";
+import config from "../../../../site.config.json";
+import { getCollection, render } from "astro:content";
+import { formatDate, isoDate } from "../../../lib/format.js";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("posts");
+  return posts.map((post) => ({ params: { id: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content, headings, remarkPluginFrontmatter } = await render(post);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const url = new URL(`/writing/${post.id}/`, config.url).href;
+const mdUrl = `/writing/${post.id}.md`;
+const aiPrompt = encodeURIComponent(`Read ${url} and answer questions about it`);
+---
+
+<Base title={post.data.title} description={post.data.description} active="writing" type="article">
+  <div id="progress" class="progress" role="presentation">
+    <div class="progress-trail"></div>
+    <svg class="progress-plane" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
+    </svg>
+  </div>
+
+  <article class="prose">
+    <h1>{post.data.title}</h1>
+    <div class="post-meta-row">
+      <p class="post-meta">
+        <time datetime={isoDate(post.data.date)}>{formatDate(post.data.date)}</time>
+        {` · ${remarkPluginFrontmatter.minutesRead} min read`}
+        {post.data.tags.length > 0 && ` · ${post.data.tags.join(", ")}`}
+      </p>
+      <div
+        class="post-menu"
+        id="post-menu"
+        data-title={post.data.title}
+        data-author={config.author}
+        data-date={isoDate(post.data.date)}
+        data-url={url}
+        data-md={mdUrl}
+      >
+        <button id="post-menu-btn" aria-haspopup="true" aria-expanded="false" aria-label="Post options">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+        </button>
+        <div class="post-menu-list" hidden>
+          <a href={mdUrl}>
+            <strong>View as Markdown</strong>
+            <span>Open this page in Markdown</span>
+          </a>
+          <button type="button" data-action="copy-md">
+            <strong>Copy as Markdown</strong>
+            <span data-subtitle>Copy page content as Markdown</span>
+          </button>
+          <a href={mdUrl} download={`${post.id}.md`}>
+            <strong>Download as .md</strong>
+            <span>Save Markdown file</span>
+          </a>
+          <button type="button" data-action="cite">
+            <strong>Copy citation</strong>
+            <span data-subtitle>APA format reference</span>
+          </button>
+          <hr />
+          <a href={`https://claude.ai/new?q=${aiPrompt}`} target="_blank" rel="noopener">
+            <strong>Open in Claude</strong>
+            <span>Ask questions about this page</span>
+          </a>
+          <a href={`https://chatgpt.com/?q=${aiPrompt}`} target="_blank" rel="noopener">
+            <strong>Open in ChatGPT</strong>
+            <span>Ask questions about this page</span>
+          </a>
+          <a href={`https://gemini.google.com/app?q=${aiPrompt}`} target="_blank" rel="noopener">
+            <strong>Open in Gemini</strong>
+            <span>Ask questions about this page</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    {toc.length > 0 && (
+      <details class="toc-mobile">
+        <summary>On this page</summary>
+        <ul>
+          {toc.map((h) => (
+            <li class={`toc-h${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>
+          ))}
+        </ul>
+      </details>
+    )}
+
+    <Content />
+  </article>
+
+  {toc.length > 0 && (
+    <nav class="toc" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul>
+        {toc.map((h) => (
+          <li class={`toc-h${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>
+        ))}
+      </ul>
+    </nav>
+  )}
+
+  <script is:inline src="/post.js" slot="scripts"></script>
+</Base>

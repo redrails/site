@@ -1,0 +1,52 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getCollection } from "astro:content";
+import { formatDate, isoDate } from "../../lib/format.js";
+
+const posts = (await getCollection("posts")).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+
+const tagCounts = new Map();
+for (const post of posts) {
+  for (const tag of post.data.tags) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+}
+const allTags = [...tagCounts.keys()].sort(
+  (a, b) => tagCounts.get(b) - tagCounts.get(a) || a.localeCompare(b)
+);
+
+const byYear = new Map();
+for (const post of posts) {
+  const year = post.data.date.getUTCFullYear();
+  if (!byYear.has(year)) byYear.set(year, []);
+  byYear.get(year).push(post);
+}
+---
+
+<Base title="Writing" active="writing">
+  <h1>Writing</h1>
+  {allTags.length > 0 && (
+    <div class="tag-filter" role="group" aria-label="Filter by tag">
+      <button data-tag="" aria-pressed="true">all</button>
+      {allTags.map((tag) => (
+        <button data-tag={tag} aria-pressed="false">{tag}</button>
+      ))}
+    </div>
+  )}
+  {[...byYear.entries()].map(([year, group]) => (
+    <section class="year-group">
+      <h2>{year}</h2>
+      <ul class="post-list">
+        {group.map((post) => (
+          <li data-tags={post.data.tags.join(" ")}>
+            <a href={`/writing/${post.id}/`}>{post.data.title}</a>
+            <p class="post-meta">
+              <time datetime={isoDate(post.data.date)}>{formatDate(post.data.date)}</time>
+              {post.data.tags.length > 0 && ` · ${post.data.tags.join(", ")}`}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>

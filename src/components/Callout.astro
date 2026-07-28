@@ -1,0 +1,7 @@
+---
+const { type = "note" } = Astro.props;
+---
+
+<aside class={`callout callout-${type}`} data-type={type}>
+  <slot />
+</aside>
