@@ -1,7 +1,6 @@
 # iht.sh
 
-Personal site: home, writing (MDX blog with tags + RSS), projects, and a
-flying page. Built with [Astro](https://astro.build) + `@astrojs/mdx` —
+Personal site: home, writing (MDX blog with tags + RSS), and a flying page. Built with [Astro](https://astro.build) + `@astrojs/mdx` —
 static HTML output with no client-side framework, deployed to GitHub Pages by
 CI. Dark by default with a persisted light-mode toggle.
 
@@ -13,7 +12,6 @@ content/
   flying.md        → /flying/     (aviation page: prose + widgets)
   posts/*.md(x)    → /writing/<slug>/  + /writing/ index + /feed.xml
                      also served raw at /writing/<slug>.md
-  projects/*.md    → /projects/<slug>/ + /projects/ index
 src/               → Astro layouts, pages, components (Callout for MDX)
 lib/               → airport-coords.json (build-time route lookup),
                      remark-reading-time.mjs
@@ -48,14 +46,11 @@ import Callout from "../../src/components/Callout.astro";
 <Callout type="tip">Rendered to static HTML at build.</Callout>
 ```
 
-Posts get: a reading-progress bar, an "On this page" sidebar (sticky on wide
-screens, collapsible above the post on narrow ones, current section
+Posts get: a runway reading-progress bar, an "On this page" sidebar (sticky
+on wide screens, collapsible above the post on narrow ones, current section
 highlighted), hover anchor links on headings, "X min read" in the meta line,
 and a post menu (view/copy/download as Markdown, APA citation, open in
 Claude/ChatGPT/Gemini).
-
-Projects work the same in `content/projects/`, with `stack: [...]`, `repo:`,
-`demo:`, and `order:` frontmatter.
 
 ## The flying page
 
@@ -88,7 +83,7 @@ npm run serve     # preview the built site
 
 1. Replace the `[bracketed placeholders]` in `content/home.md` and
    `content/flying.md`; delete the sample posts/projects.
-2. Set your GitHub URL in `site.config.json` (it's `YOUR-USERNAME` right now).
+2. The GitHub link in `site.config.json` points at `redrails`.
 3. Push to a GitHub repo, then in **Settings → Pages** set *Source* to
    **GitHub Actions**.
 4. Custom domain: in Settings → Pages set `iht.sh`, and at your DNS provider

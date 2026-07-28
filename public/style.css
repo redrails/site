@@ -102,7 +102,7 @@ a:hover {
   font-family: "Aeronaves", var(--font-sans);
   font-weight: 400;
   color: var(--text-strong);
-  font-size: 1.375rem;
+  font-size: 1.5625rem;
   letter-spacing: 0.02em;
   line-height: 1;
 }
@@ -297,8 +297,7 @@ pre code {
   margin-bottom: 0.9rem;
 }
 
-.post-list,
-.project-list {
+.post-list {
   list-style: none;
   padding: 0;
 }
@@ -317,44 +316,13 @@ pre code {
   text-decoration: none;
 }
 
-.post-list .post-meta,
-.project-list .post-meta {
+.post-list .post-meta {
   margin: 0.15rem 0 0;
 }
 
 .post-list li[hidden],
 .year-group[hidden] {
   display: none;
-}
-
-/* Portfolio --------------------------------------------------------------- */
-
-.project-list {
-  margin-top: 1.5rem;
-}
-
-.project-list li {
-  padding: 1.1rem 0;
-  border-top: 1px solid var(--border);
-}
-
-.project-list li:last-child {
-  border-bottom: 1px solid var(--border);
-}
-
-.project-list a {
-  color: var(--text-strong);
-  font-weight: 550;
-}
-
-.project-list a:hover {
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.project-list p {
-  margin: 0.25rem 0 0;
-  font-size: 0.9375rem;
 }
 
 /* Flying page ------------------------------------------------------------- */
@@ -679,6 +647,48 @@ h3:hover .heading-anchor,
 
 .callout > :last-child {
   margin-bottom: 0;
+}
+
+/* Radar cursor (flying page only, applied via .radar-page) ----------------- */
+
+:root {
+  --radar: #3dff6e;
+}
+
+[data-theme="light"] {
+  --radar: #1d9e45;
+}
+
+.radar-page,
+.radar-page * {
+  cursor: none !important;
+}
+
+.radar-head {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  background: var(--radar);
+  box-shadow: 0 0 6px var(--radar);
+  pointer-events: none;
+  z-index: 999;
+  opacity: 0;
+  will-change: transform;
+}
+
+.radar-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  background: var(--radar);
+  pointer-events: none;
+  z-index: 998;
+  opacity: 0;
+  will-change: transform, opacity;
 }
 
 /* Footer ------------------------------------------------------------------ */
