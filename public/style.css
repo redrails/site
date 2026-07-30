@@ -65,7 +65,7 @@ body {
   line-height: 1.65;
   color: var(--text);
   background: var(--bg);
-  max-width: 42rem;
+  max-width: 46rem;
   margin: 0 auto;
   padding: 2.5rem 1.25rem 4rem;
   display: flex;
@@ -540,12 +540,12 @@ h3:hover .heading-anchor,
   margin-bottom: 0.5rem;
 }
 
-@media (min-width: 1160px) {
+@media (min-width: 1240px) {
   .toc {
     display: block;
     position: fixed;
     top: 7.5rem;
-    left: calc(50% + 22rem);
+    left: calc(50% + 24rem);
     width: 14rem;
     max-height: calc(100vh - 10rem);
     overflow-y: auto;
