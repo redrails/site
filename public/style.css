@@ -346,6 +346,25 @@ pre code {
   background: var(--bg-raised);
 }
 
+/* The wrapper crops MyMaps' embed header (title bar + "create your own")
+   out of view; adjust the 72px offset if Google changes the header height. */
+.food-map-wrap {
+  height: 480px;
+  margin: 1rem 0 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  overflow: hidden;
+}
+
+#food-map {
+  display: block;
+  width: 100%;
+  height: calc(100% + 72px);
+  margin-top: -72px;
+  border: 0;
+}
+
 .map-route {
   stroke: var(--accent);
   opacity: 0.55;

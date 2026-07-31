@@ -6,4 +6,4 @@ I'm a consultant based in London with a slightly unhealthy interest in transport
 
 Here you'll find a collection of my [thoughts](/writing/) and the occasional rambling on whatever's currently caught my attention. With engineering changing at a pace that feels somewhere between "exciting" and "mildly concerning", this site is less about what I know, and more about what I'm learning.
 
-Away from the keyboard I'm usually thinking about [flying](/flying/), real aeroplanes when I can, but mostly in the sim because, well, an hour in a C152 costs about the same as a weekend trip to Europe.
+Away from the keyboard I'm usually thinking about [flying](/flying/), real aeroplanes when I can, but mostly in the sim because, well, an hour in a C152 costs about the same as a weekend trip to Europe. Whatever money survives the flying goes on [food](/food/), which I take seriously enough to keep a map.

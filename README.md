@@ -1,6 +1,7 @@
 # iht.sh
 
-Personal site: home, writing (MDX blog with tags + RSS), and a flying page. Built with [Astro](https://astro.build) + `@astrojs/mdx` —
+Personal site: home, writing (MDX blog with tags + RSS), a flying page, and a
+food map (linked from the homepage, not the nav). Built with [Astro](https://astro.build) + `@astrojs/mdx` —
 static HTML output with no client-side framework, deployed to GitHub Pages by
 CI. Dark by default with a persisted light-mode toggle.
 
@@ -10,6 +11,7 @@ CI. Dark by default with a persisted light-mode toggle.
 content/
   home.md          → /            (bio-as-homepage)
   flying.md        → /flying/     (aviation page: prose + widgets)
+  food.md          → /food/       (prose above the embedded food map)
   posts/*.md(x)    → /writing/<slug>/  + /writing/ index + /feed.xml
                      also served raw at /writing/<slug>.md
 src/               → Astro layouts, pages, components (Callout for MDX)
@@ -65,6 +67,14 @@ Claude/ChatGPT/Gemini).
 - **Now-flying line** appears when the configured CID is online (client-side,
   VATSIM's CORS-open live feed).
 - Offline local builds simply omit the VATSIM strip and routes.
+
+## The food page
+
+`/food/` embeds my Google MyMaps food map (all halal) directly, so it always
+shows the current pins with Google's own viewer handling dense clusters. The
+place count under the embed is fetched live from the map's public KML feed.
+The map ID lives in `site.config.json` as `foodMapId`. Note: the embed is the
+one page that loads Google's scripts.
 
 The footer on every page shows a live METAR from the large airport nearest
 the visitor (geolocated via `get.geojs.io` — note this sends the visitor's IP

@@ -1,0 +1,31 @@
+---
+import Base from "../layouts/Base.astro";
+import config from "../../site.config.json";
+import { getEntry, render } from "astro:content";
+
+const food = await getEntry("pages", "food");
+const { Content } = await render(food);
+const embedUrl = `https://www.google.com/maps/d/embed?mid=${config.foodMapId}`;
+const viewerUrl = `https://www.google.com/maps/d/viewer?mid=${config.foodMapId}`;
+const kmlUrl = `https://www.google.com/maps/d/kml?mid=${config.foodMapId}&forcekml=1`;
+---
+
+<Base title="Food" description="A map of places I've eaten and would happily go back to. All of it halal.">
+  <article class="prose">
+    <h1>Food</h1>
+    <Content />
+    <div class="food-map-wrap">
+      <iframe
+        id="food-map"
+        src={embedUrl}
+        title="Map of places I've eaten"
+        loading="lazy"
+        allowfullscreen
+        data-kml={kmlUrl}
+      ></iframe>
+    </div>
+    <p class="logbook"><span id="food-count"></span><a href={viewerUrl}>Open in Google Maps</a></p>
+  </article>
+
+  <script slot="scripts" is:inline src="/food-count.js"></script>
+</Base>
