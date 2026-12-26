@@ -1,0 +1,69 @@
+---
+const { caption } = Astro.props;
+---
+
+<figure class="diagram">
+  <svg viewBox="0 0 520 560" role="img" aria-labelledby="brain-setup-title">
+    <title id="brain-setup-title">Claude, ChatGPT and Gemini connect through a Cloudflare Tunnel to a memory server at home. The server checks sign-in with GitHub and reads and adds Markdown files in a vault. Syncthing copies the vault to Obsidian on a laptop and phone.</title>
+    <defs>
+      <marker id="bs-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" class="head" />
+      </marker>
+    </defs>
+
+    <rect class="box" x="80" y="10" width="92" height="46" rx="8" />
+    <text class="label" x="126" y="39">Claude</text>
+    <path class="line" d="M126 56V104" marker-end="url(#bs-arrow)" />
+    <rect class="box" x="184" y="10" width="92" height="46" rx="8" />
+    <text class="label" x="230" y="39">ChatGPT</text>
+    <path class="line" d="M230 56V104" marker-end="url(#bs-arrow)" />
+    <rect class="box" x="288" y="10" width="92" height="46" rx="8" />
+    <text class="label" x="334" y="39">Gemini</text>
+    <path class="line" d="M334 56V104" marker-end="url(#bs-arrow)" />
+
+    <rect class="box" x="80" y="106" width="300" height="46" rx="8" />
+    <text class="label" x="230" y="135">Cloudflare Tunnel</text>
+    <path class="line" d="M230 152V222" marker-end="url(#bs-arrow)" />
+
+    <rect class="zone" x="20" y="182" width="480" height="256" rx="12" />
+    <text class="note start" x="36" y="205">At home</text>
+
+    <rect class="box main" x="80" y="224" width="300" height="66" rx="8" />
+    <text class="label" x="230" y="252">Memory server</text>
+    <text class="note" x="230" y="274">MCP, five tools</text>
+
+    <path class="line" d="M230 292V354" marker-start="url(#bs-arrow)" marker-end="url(#bs-arrow)" />
+    <text class="note start" x="242" y="328">read and add</text>
+
+    <rect class="box" x="80" y="356" width="300" height="66" rx="8" />
+    <text class="label" x="230" y="384">Vault</text>
+    <text class="note" x="230" y="406">a folder of Markdown files</text>
+
+    <path class="line" d="M380 257H442V154" marker-end="url(#bs-arrow)" />
+    <rect class="box" x="400" y="86" width="100" height="66" rx="8" />
+    <text class="label" x="450" y="114">GitHub</text>
+    <text class="note" x="450" y="136">is it me?</text>
+
+    <path class="line" d="M230 424V496" marker-start="url(#bs-arrow)" marker-end="url(#bs-arrow)" />
+    <text class="note start" x="242" y="470">Syncthing</text>
+
+    <rect class="box" x="80" y="498" width="300" height="52" rx="8" />
+    <text class="label" x="230" y="530">Obsidian on my devices</text>
+  </svg>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .diagram { margin: 1.75rem 0; }
+  svg { display: block; width: 100%; max-width: 32.5rem; height: auto; margin: 0 auto; font-family: var(--font-sans); }
+  .box { fill: var(--bg-raised); stroke: var(--border); stroke-width: 1.5; }
+  .box.main { stroke: var(--accent); }
+  .zone { fill: none; stroke: var(--text-muted); stroke-dasharray: 5 5; opacity: 0.7; }
+  .line { fill: none; stroke: var(--text-muted); stroke-width: 1.5; }
+  .head { fill: var(--text-muted); }
+  text { text-anchor: middle; }
+  .label { fill: var(--text-strong); font-size: 17px; font-weight: 600; }
+  .note { fill: var(--text-muted); font-size: 15px; }
+  .start { text-anchor: start; }
+  figcaption { margin-top: 0.75rem; text-align: center; font-size: 0.875rem; color: var(--text-muted); }
+</style>

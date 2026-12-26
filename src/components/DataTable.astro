@@ -1,0 +1,15 @@
+---
+---
+
+<div class="data-table">
+  <slot />
+</div>
+
+<style>
+  .data-table { overflow-x: auto; margin: 1.5rem 0; }
+  .data-table :global(table) { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+  .data-table :global(th),
+  .data-table :global(td) { padding: 0.5rem 1rem 0.5rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+  .data-table :global(th) { color: var(--text-muted); font-weight: 600; }
+  .data-table :global(td:last-child) { color: var(--text-strong); font-variant-numeric: tabular-nums; }
+</style>

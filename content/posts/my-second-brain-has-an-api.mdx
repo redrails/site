@@ -1,0 +1,404 @@
+---
+title: My Second Brain Has an API
+date: 2026-12-26
+tags: [ai, engineering]
+description: How I gave Claude, ChatGPT and Gemini a shared memory, using Markdown files and a small server at home.
+---
+
+import Callout from "../../src/components/Callout.astro";
+import DataTable from "../../src/components/DataTable.astro";
+import BrainSetup from "../../src/components/diagrams/BrainSetup.astro";
+import SearchFlow from "../../src/components/diagrams/SearchFlow.astro";
+import NoteLifecycle from "../../src/components/diagrams/NoteLifecycle.astro";
+
+I use Claude, ChatGPT and Gemini, and none of them know what I've told the
+others. If I explain a project to Claude and then open ChatGPT, I have to
+explain it all over again.
+
+So I built them a shared memory. This post covers how it works, how I set it up,
+what I got wrong and what I'd like to add to it.
+
+## What is an AI brain?
+
+In my case it's a folder of Markdown files with a small server in front of it.
+Any assistant I've connected can search the folder and add notes to it. Calling
+that a brain is generous, I know.
+
+The notes cover who I am, what I'm working on and what I've decided so far. When
+I ask Claude about a project, it can look up the background before it answers.
+If we decide something in that conversation, it can save a note, and ChatGPT and
+Gemini can read it from then on.
+
+## Why not use the built-in memory?
+
+All three have some form of memory now, but each one only works in its own app,
+for reasons I'm sure are entirely political. Some of them can import what
+another assistant knows about you, but that's a one-off copy and it's out of
+date as soon as you use the other one again.
+
+I also don't get much say in how the built-in versions work. The provider
+decides what gets remembered and how it's used, and they can change that
+whenever they like.
+
+## Why bother?
+
+Mostly so I don't have to repeat myself. I can ask about a project without
+pasting in three paragraphs of background first.
+
+It's also a record of what I've done. I usually remember what I chose, but I
+forget what else I considered and why I ruled it out, which is exactly what I
+need to know when I'm thinking of changing it. A lot of the notes won't be
+looked up any time soon and that's fine. I want to be able to go back and see
+how a project got to where it is.
+
+It gets more useful the longer I use it, since each new conversation has more to
+start from. And because none of it belongs to a particular provider, I can move
+to a different model without losing anything. They're only text files, so I can
+read them without an AI too.
+
+## My setup
+
+<BrainSetup caption="Assistants connect through a tunnel to a server at home. The vault syncs to my own devices." />
+
+The main part is an MCP server running in a container on a small server at home.
+MCP (Model Context Protocol) is a standard way for an assistant to call tools
+hosted somewhere else, and Claude, ChatGPT and Gemini all support it for custom
+connections. Mine is about 2,500 lines of Python, built on
+[FastMCP](https://github.com/jlowin/fastmcp), and it exposes five tools over HTTP:
+
+- `memory_context` loads my profile and a list of the newest notes
+- `memory_search` finds notes
+- `memory_read` opens a note
+- `memory_save` creates a new note
+- `memory_append` adds to the end of a note it saved earlier
+
+There's no edit or delete, because I don't trust them that much.
+
+Requests come in through a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/).
+The container makes an outbound connection to Cloudflare, so I didn't have to open
+any ports on my router. The server also keeps a search index in SQLite, which it
+can rebuild from the notes if I delete it.
+
+<Callout type="note">
+  Claude wrote most of the server. I made the decisions, argued with some of its
+  suggestions and pasted a lot of commands into a terminal. The code is
+  [on GitHub](https://github.com/redrails/second-brain), with setup guides for
+  Docker, Linux and Proxmox.
+</Callout>
+
+### What's in the folder
+
+It's laid out roughly like this, with the names changed:
+
+```text
+vault/
+├── AI/                 # the only part assistants can see
+│   ├── Profile.md      # written by me
+│   ├── Inbox/          # the only place they can write
+│   └── Projects/
+│       └── Recipe App/
+│           ├── Recipe App.md
+│           ├── Decisions.md
+│           └── Conversations/
+└── Everything else/
+```
+
+I write `Profile.md` myself, and assistants are told to load it at the start of a
+conversation. A saved note is Markdown with YAML front matter. I made this
+one up, but it's the real format:
+
+```markdown
+---
+title: "Recipe App: store recipes offline first"
+created: 2026-11-14T19:20:00Z
+source: claude
+kind: decision
+tags: [recipe-app, storage]
+---
+
+Recipes are saved on the phone first and synced later, because
+people use the app in kitchens with bad Wi-Fi.
+
+Turned down: loading everything from the server. It's simpler to
+build, but the recipe disappears if the connection drops.
+
+Still open: what happens when two people edit the same recipe.
+```
+
+I wouldn't normally write down the option I turned down, so I'm glad something
+does it for me.
+
+## How it finds things
+
+There's no LLM in the server, and it never sees the question I asked. If I ask why
+I chose to host something at home, the assistant works out a query, such as
+`memory hosting`, and calls `memory_search` with it. The server returns a ranked
+list of notes with short excerpts, then the assistant opens the ones it wants with
+`memory_read` and writes the answer.
+
+<SearchFlow caption="The server runs both searches and merges the results into one list." />
+
+At first this was only keyword search, using SQLite's full-text index (FTS5). I had
+a note about changing transactional email provider, but searching for
+"transactional email provider change" didn't find it, because the note only
+mentioned Mailgun and Mailjet by name.
+
+To fix that I added semantic search. A small embedding model
+([EmbeddingGemma](https://ai.google.dev/gemma/docs/embeddinggemma), 300M parameters)
+turns each section of a note into a vector, which is a list of numbers
+representing its meaning. The query gets turned into a vector as well, and the
+server ranks sections by cosine similarity, or how closely the two vectors point
+in the same direction. That way it can find a note even when the wording is
+completely different.
+
+I kept keyword search because it's better at exact things like names and error
+codes. Every search now runs both and merges the results.
+
+I tested it with 18 questions that avoided the wording in the notes. With
+keywords alone, the right note was in the top eight results for 10 of them. With
+both searches it was there for all 18. Claude wrote the questions, so it's hardly
+a scientific benchmark.
+
+### The RAG part in more detail
+
+RAG (retrieval-augmented generation) means retrieving relevant text and adding it
+to the model's context before it answers. In my setup the server does the
+retrieval and the assistant does the generation, and there are three stages.
+
+#### Indexing
+
+A background thread checks for new and changed notes every minute. It splits each
+one into chunks at its headings, with a limit of about 1,400 characters per chunk,
+so that a chunk usually covers one topic.
+
+A chunk on its own can be meaningless. "We went with the second option" could be
+about anything, so each one gets the note's title and its headings added before
+it's embedded:
+
+```text
+title: Recipe App decisions | text: Storage > Offline first
+We went with the second option, because people use the app in
+kitchens with bad Wi-Fi.
+```
+
+EmbeddingGemma turns that into a vector with 768 dimensions, which is stored in
+SQLite next to a hash of the chunk. If I edit one section of a long note, only that
+section's hash changes, so only that section gets embedded again.
+
+#### Searching
+
+The query is embedded with the same model and compared against every vector. A
+note's score is the score of its best chunk, and anything with a cosine similarity
+below 0.28 is dropped. That number came out of testing, where searches for
+things that weren't in the vault scored 0.25 at most and the right notes scored at
+least 0.31. Without a cut-off, semantic search always returns something, even if
+it has nothing to do with the question.
+
+Keyword search runs alongside it and ranks its matches with BM25, a standard
+formula based on how often the words appear and how rare they are. I've weighted it
+so that a match in the title counts for more than one in the body.
+
+The two lists can't be merged by score, because BM25 and cosine similarity are on
+completely different scales. Reciprocal rank fusion gets around that by only using
+the positions. Each list gives a note 1 / (60 + its position), and the two are added
+together. A note that comes 2nd in one list and 3rd in the other gets 0.032, which
+beats a note that comes 1st in one list and doesn't appear in the other, with
+0.016.
+
+#### Reading
+
+The assistant gets back up to eight results by default, each with a title, a date
+and a short excerpt. This is where it differs from a basic RAG pipeline, which
+would put the matching chunks straight into the prompt. Here the chunks are only used to find the
+note, and the assistant chooses which ones to open in full. The reasons for a
+decision are often in a different paragraph from the one that matched. If nothing
+looks right, it can search again with a different query.
+
+This is sometimes called agentic RAG, because the model decides what to retrieve.
+It's slower than doing a single lookup, since each search and read is a separate
+tool call.
+
+#### Why there's no vector database
+
+I have about 1,100 vectors. Comparing the query against all of them is simple and
+exact, and a whole search takes about 25 milliseconds. Vector databases
+usually rely on approximate indexes to avoid checking everything, which matters with millions
+of vectors but not here.
+
+The model runs at home as well. A hosted API would have been easier to set up, but
+I'd have had to send every note to another company.
+
+## What it costs to run
+
+The container has two CPU cores and 1 GB of memory, and the model runs on the CPU.
+I measured these on the server itself, with 118 notes and 1,118 vectors:
+
+<DataTable>
+
+| What | Measured |
+| --- | --- |
+| Search, keyword and semantic together | 25 ms (median of 80) |
+| Search, keyword only | 1.7 ms |
+| First search after the model has unloaded | 271 ms |
+| Memory when idle, with the model unloaded | 111 MB |
+| Extra memory while the model is loaded | 223 MB |
+| Peak memory, including the first full index | 350 MB |
+| CPU when idle | 0.17% of one core |
+| Indexing 113 notes from scratch | about 3.5 minutes |
+| Disk, including the model and Python packages | 451 MB |
+
+</DataTable>
+
+The notes themselves are 0.8 MB, so nearly all of the disk space is the model and
+the Python packages.
+
+Memory was the main thing I wanted to keep down, because I run other things on the
+same machine. The model is quantised to 4 bits, which stores its weights less
+precisely so they take up less space. It also runs in a separate process that shuts
+down after five minutes without a search, and that gives all of its memory back.
+The next search has to load it again, which is why that one takes 271 ms. If the
+model fails for any reason, keyword search still works.
+
+Indexing from scratch only happens once. After that, only the sections that change
+get embedded.
+
+## Deciding what to remember
+
+I got this wrong twice. First I saved everything, including every conversation,
+pull request and to-do. That came to 696 notes, and a lot of them were about
+running builds. The useful ones were hard to find among the rest, so I cut it
+down to 86.
+
+Now I ask whether I'd want to be reminded of something in three months. Decisions,
+finished work, ideas and answers to important questions all go in. Test fixes and
+dependency updates don't. I'm not only saving things I expect to look up, though.
+If it mattered to the work then I want it in the history, just without every
+minute detail.
+
+The second mistake was making the notes too short. They told me what I'd decided
+but left out the context, so I couldn't make much sense of them. There's no length
+limit any more.
+
+Claude Code also has a script that runs when a session ends. It asks a model
+whether anything in the session is worth keeping, and writes a note if so.
+
+## Where Obsidian comes in
+
+The server only reads and writes files, so it doesn't need Obsidian at all. I use
+[Obsidian](https://obsidian.md) to read the notes myself, fix the ones that are
+wrong and delete the ones I don't want. Project pages link to their decisions and
+conversations, so I can click through the history of something. There's also a
+graph view, which I mostly just like looking at.
+
+[Syncthing](https://syncthing.net) copies the vault between my laptop, my phone
+and the server.
+
+## Sharing it between providers
+
+If I only used one assistant on one laptop, I wouldn't need a server. I'd give it
+access to the folder and leave it there.
+
+With a shared memory I can plan something in ChatGPT, build it in Claude and ask
+Gemini to review it, without copying everything between them. If I hit a usage
+limit on one, I can carry on in another.
+
+Each one connects slightly differently. Google
+[says](https://support.google.com/gemini/answer/17209137?hl=en&co=GENIE.Platform%3DDesktop)
+custom connections in Gemini are only available in the US, but it let me add mine
+anyway.
+
+The downside is that every provider can see whatever its assistant opens. If
+Claude saves a note and ChatGPT reads it, OpenAI has it as well, so think about
+that before you put anything sensitive in there.
+
+## Security
+
+The server is on the internet, so it needs proper authentication. Each assistant
+signs in with OAuth through GitHub, and the server rejects every account except
+mine.
+
+I was more concerned about prompt injection. Assistants read web pages, emails and
+documents, and any of those could contain hidden instructions telling the
+assistant to do something with my notes. I can't rule that out, so I limited what
+an assistant could do:
+
+- The API is append-only. Assistants can add notes, but they can't change or delete
+  them.
+- They can only write to the inbox, so my profile and project pages are
+  read-only.
+- They can only see the `AI` folder, and the container can't reach the rest of my
+  home network.
+- Notes are labelled as reference material when they're read back, so the
+  assistant knows not to treat them as instructions.
+
+<NoteLifecycle caption="Notes stay in the inbox until I move them. Assistants can still read them there." />
+
+A bad note could still end up in the inbox, but I can delete it and nothing else
+will have changed.
+
+## What's still annoying
+
+- New notes pile up in the inbox until I go through it.
+- The assistant decides when to save, so it can miss things. If something is
+  important I still tell it to save it.
+- I can't tell the Claude app to use the memory on my laptop but leave it alone on
+  my phone, because the instructions apply to my whole account.
+- I don't have a proper backup yet. Syncthing keeps old versions for 30 days, but
+  if I delete a note it's deleted everywhere.
+
+## What I'd add next
+
+I haven't built any of this yet.
+
+### A local model to tidy up
+
+I'd like a local LLM to go through the inbox once a week. It could find
+duplicates, suggest which project a note belongs to and point out decisions that
+contradict each other. That doesn't need a particularly clever model, and running
+it at home means I'm not sending the whole vault to a provider in one go.
+
+It would only make suggestions, and I'd approve them. I don't want a small model
+reorganising everything while I'm asleep.
+
+### Automating it with Hermes
+
+[Hermes Agent](https://github.com/NousResearch/hermes-agent) is an open-source
+agent you can host yourself. It supports MCP servers and local models, and it can
+run on a schedule and send you messages. At the moment nothing happens unless I
+start a conversation, so I'd use it for:
+
+- the weekly tidy-up above, with a list of suggestions sent to me
+- a message on Monday morning with open decisions and anything I said I'd follow
+  up on
+- looking into a question I send from my phone, and saving what it finds as a note
+
+I'd have to add it to the list of apps the server accepts, and it would have the
+same limits as the others.
+
+## Try it in an afternoon
+
+You don't need a server to see whether this is useful to you. Start with one
+assistant and a folder:
+
+1. Create an Obsidian vault, or any folder, with a `Profile.md`, an `Inbox` and
+   a `Projects` folder.
+2. Write half a page in `Profile.md` about what you do, what you're working on and
+   how you like your answers.
+3. Give one assistant access to the folder. Claude Code can already read and write
+   local files.
+4. Add something like this to its instructions:
+
+```text
+My notes are in ~/vault. Read Profile.md before we start, and search
+the notes before answering anything about my projects.
+
+When we make a decision I'd want to be reminded of in three months,
+save it as a new file in Inbox. Include what we chose, why, and what
+we turned down. Don't save routine work, and don't edit existing notes.
+```
+
+Nothing stops it editing your notes in this version, so keep the folder in git.
+
+Try it for a couple of weeks. If you start wanting the same notes in another
+assistant, that's a good time to think about a server. The setup guides are in
+[the repo](https://github.com/redrails/second-brain).

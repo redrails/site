@@ -1,0 +1,52 @@
+---
+const { caption } = Astro.props;
+---
+
+<figure class="diagram">
+  <svg viewBox="0 0 520 300" role="img" aria-labelledby="note-life-title">
+    <title id="note-life-title">Assistants save notes to the inbox. I review the inbox and move good notes to Projects. Assistants can read Projects but not change it.</title>
+    <defs>
+      <marker id="nl-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0 0 10 5 0 10z" class="head" />
+      </marker>
+    </defs>
+
+    <rect class="box" x="10" y="20" width="170" height="66" rx="8" />
+    <text class="label" x="95" y="59">Assistants</text>
+    <path class="line" d="M180 53H338" marker-end="url(#nl-arrow)" />
+    <text class="note" x="259" y="43">save, append</text>
+
+    <rect class="box" x="340" y="20" width="170" height="66" rx="8" />
+    <text class="label" x="425" y="48">Inbox</text>
+    <text class="note" x="425" y="70">not reviewed</text>
+    <path class="line" d="M425 86V212" marker-end="url(#nl-arrow)" />
+    <text class="note end" x="413" y="154">I review</text>
+
+    <rect class="box main" x="340" y="214" width="170" height="66" rx="8" />
+    <text class="label" x="425" y="253">Me</text>
+    <path class="line" d="M340 247H182" marker-end="url(#nl-arrow)" />
+    <text class="note" x="261" y="237">move, fix, delete</text>
+
+    <rect class="box" x="10" y="214" width="170" height="66" rx="8" />
+    <text class="label" x="95" y="242">Projects</text>
+    <text class="note" x="95" y="264">trusted</text>
+    <path class="line" d="M95 214V88" marker-end="url(#nl-arrow)" />
+    <text class="note start" x="107" y="154">read only</text>
+  </svg>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .diagram { margin: 1.75rem 0; }
+  svg { display: block; width: 100%; max-width: 32.5rem; height: auto; margin: 0 auto; font-family: var(--font-sans); }
+  .box { fill: var(--bg-raised); stroke: var(--border); stroke-width: 1.5; }
+  .box.main { stroke: var(--accent); }
+  .line { fill: none; stroke: var(--text-muted); stroke-width: 1.5; }
+  .head { fill: var(--text-muted); }
+  text { text-anchor: middle; }
+  .label { fill: var(--text-strong); font-size: 17px; font-weight: 600; }
+  .note { fill: var(--text-muted); font-size: 15px; }
+  .start { text-anchor: start; }
+  .end { text-anchor: end; }
+  figcaption { margin-top: 0.75rem; text-align: center; font-size: 0.875rem; color: var(--text-muted); }
+</style>
